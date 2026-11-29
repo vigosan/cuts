@@ -53,13 +53,15 @@ describe("stats page", () => {
     expect(text(html, "stats-version-installs-v1.6.0")).toBe("+4");
   });
 
-  it("labels the Mac and Windows columns of the versions table as updates and the last one as new installs, so nobody reads 1 update as 1 install next to 6 new ones", () => {
-    const labels = { es: ["Actualizaciones", "Instalaciones nuevas"], en: ["Updates", "New installs"] } as const;
+  it("puts each version's new installs right after it and its updates after that, under one row of headings, so the figure that means new people is read first", () => {
+    const labels = { es: ["Versión", "Instalaciones nuevas", "Actualizaciones"], en: ["Version", "New installs", "Updates"] } as const;
     for (const lang of LANGS) {
       const html = view(stats, lang);
-      expect(text(html, "stats-versions-updates"), lang).toBe(labels[lang][0]);
-      expect(html, lang).toMatch(/<th colSpan="2"[^>]*><span data-testid="stats-versions-updates"/);
-      expect(text(html, "stats-versions-installs"), lang).toBe(labels[lang][1]);
+      const head = html.slice(html.indexOf("<thead"), html.indexOf("</thead>"));
+      expect(head.match(/<tr/g), lang).toHaveLength(1);
+      expect([...head.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]), lang).toEqual(labels[lang]);
+      const row = html.slice(html.indexOf('data-testid="stats-version-installs-v1.6.0"') - 400, html.indexOf("</tr>", html.indexOf('data-testid="stats-version-installs-v1.6.0"')));
+      expect(row.indexOf("stats-version-installs-v1.6.0"), lang).toBeLessThan(row.indexOf("stats-version-mac-v1.6.0"));
     }
   });
 

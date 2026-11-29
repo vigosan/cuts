@@ -138,37 +138,36 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
       <article data-testid="stats-versions" className="flex flex-col gap-6">
         <h2 className={heading}>{c.stats.versionsTitle}</h2>
         <p className="max-w-2xl text-pretty">{c.stats.versionsText}</p>
-        <table className="w-full text-sm tabular-nums">
+        <table className="w-full max-w-lg text-sm tabular-nums">
           <thead>
             <tr className="text-xs text-gray-500">
-              <td />
-              <th colSpan={2} className="pl-3 font-medium">
-                <span data-testid="stats-versions-updates" className="block border-b border-gray-200 pb-1 text-center dark:border-gray-800">
-                  {c.stats.versionsUpdates}
-                </span>
-              </th>
-              <th data-testid="stats-versions-installs" rowSpan={2} className="pb-2 pl-3 text-right align-bottom font-medium">
-                {c.stats.versionsInstalls}
-              </th>
-            </tr>
-            <tr className="text-xs text-gray-500">
-              <td />
-              <th className="pb-2 pl-3 text-right font-normal">{c.stats.mac}</th>
-              <th className="pb-2 pl-3 text-right font-normal">{c.stats.windows}</th>
+              <th className="pb-2 text-left font-medium">{c.stats.versionsVersion}</th>
+              <th className="pb-2 pl-6 text-right font-medium">{c.stats.versionsInstalls}</th>
+              <th className="pb-2 pl-6 text-right font-medium">{c.stats.versionsUpdates}</th>
             </tr>
           </thead>
           <tbody>
             {stats.versions.map((v) => (
               <tr key={v.version} className="border-t border-gray-200 dark:border-gray-800">
-                <th className="py-2 text-left font-mono text-xs font-normal text-gray-800 dark:text-gray-100">{v.version}</th>
-                <td data-testid={`stats-version-mac-${v.version}`} className="py-2 pl-3 text-right font-mono">
-                  {format.number(v.mac)}
-                </td>
-                <td data-testid={`stats-version-windows-${v.version}`} className="py-2 pl-3 text-right font-mono">
-                  {format.number(v.windows)}
-                </td>
-                <td data-testid={`stats-version-installs-${v.version}`} className="py-2 pl-3 text-right font-mono">
+                <th className="py-2.5 text-left font-mono text-xs font-normal text-gray-800 dark:text-gray-100">{v.version}</th>
+                <td
+                  data-testid={`stats-version-installs-${v.version}`}
+                  className={`py-2.5 pl-6 text-right font-mono ${v.installs > 0 ? "font-semibold text-gray-900 dark:text-gray-50" : "text-gray-400 dark:text-gray-600"}`}
+                >
                   +{format.number(v.installs)}
+                </td>
+                <td className="py-2.5 pl-6 text-right text-xs text-gray-500">
+                  <span data-testid={`stats-version-mac-${v.version}`} className="font-mono text-gray-700 dark:text-gray-300">
+                    {format.number(v.mac)}
+                  </span>{" "}
+                  {c.stats.mac}
+                  <span aria-hidden className="mx-1.5 text-gray-300 dark:text-gray-700">
+                    ·
+                  </span>
+                  <span data-testid={`stats-version-windows-${v.version}`} className="font-mono text-gray-700 dark:text-gray-300">
+                    {format.number(v.windows)}
+                  </span>{" "}
+                  {c.stats.windows}
                 </td>
               </tr>
             ))}
