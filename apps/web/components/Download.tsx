@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CopyButton } from "./CopyButton";
 import { APP_STORE, BREW, DOWNLOADS, type Content } from "@/content";
 import { detectOS, isIPhone, type OS } from "@/os";
 import { base, button, link } from "./Page";
@@ -102,7 +103,8 @@ export function Download({ home, brew = false }: { home: Content["home"]; brew?:
           {home.brew}{" "}
           <code data-testid="brew" className="select-all rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800 dark:bg-neutral-800 dark:text-gray-200">
             {BREW}
-          </code>
+          </code>{" "}
+          <CopyButton text={BREW} label={home.copy} done={home.copied} testid="copy-brew" />
         </p>
       )}
     </div>

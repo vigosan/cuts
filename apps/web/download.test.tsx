@@ -16,6 +16,14 @@ describe("download", () => {
     expect(render(true)).toContain('data-testid="brew"');
   });
 
+  it("puts a copy button right after the Homebrew command, so nobody has to select it by hand", () => {
+    for (const lang of ["es", "en"] as const) {
+      const html = renderToStaticMarkup(<Download home={content[lang].home} brew />);
+      const after = html.slice(html.indexOf('data-testid="brew"'));
+      expect(after, lang).toMatch(new RegExp(`^[^]*?</code>\\s*<button[^>]*data-testid="copy-brew"[^>]*aria-label="${content[lang].home.copy}"`));
+    }
+  });
+
   it("says Also once, with the other platforms, the iPhone and the Mac App Store on one line", () => {
     const html = render(false);
     expect(html.split(content.es.home.download.also).length - 1).toBe(1);

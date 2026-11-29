@@ -66,6 +66,8 @@ export const content = {
       requirements: { mac: "macOS 13 or later", windows: "Windows 10 or later", linux: "AppImage x86_64" },
       download: { mac: "Download for Mac", windows: "Download for Windows", linux: "Download for Linux", also: "Also for" },
       brew: "Or with Homebrew:",
+      copy: "Copy",
+      copied: "Copied",
       appStore: { link: "Mac App Store" },
       iphone: {
         link: "iPhone",
@@ -266,6 +268,8 @@ export const content = {
       requirements: { mac: "macOS 13 o posterior", windows: "Windows 10 o posterior", linux: "AppImage x86_64" },
       download: { mac: "Descargar para Mac", windows: "Descargar para Windows", linux: "Descargar para Linux", also: "También para" },
       brew: "O con Homebrew:",
+      copy: "Copiar",
+      copied: "Copiado",
       appStore: { link: "Mac App Store" },
       iphone: {
         link: "iPhone",
