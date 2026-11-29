@@ -142,9 +142,19 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
           <thead>
             <tr className="text-xs text-gray-500">
               <td />
-              <th className="pb-2 pl-3 text-right font-medium">{c.stats.mac}</th>
-              <th className="pb-2 pl-3 text-right font-medium">{c.stats.windows}</th>
-              <th className="pb-2 pl-3 text-right font-medium">{c.stats.versionsInstalls}</th>
+              <th colSpan={2} className="pl-3 font-medium">
+                <span data-testid="stats-versions-updates" className="block border-b border-gray-200 pb-1 text-center dark:border-gray-800">
+                  {c.stats.versionsUpdates}
+                </span>
+              </th>
+              <th data-testid="stats-versions-installs" rowSpan={2} className="pb-2 pl-3 text-right align-bottom font-medium">
+                {c.stats.versionsInstalls}
+              </th>
+            </tr>
+            <tr className="text-xs text-gray-500">
+              <td />
+              <th className="pb-2 pl-3 text-right font-normal">{c.stats.mac}</th>
+              <th className="pb-2 pl-3 text-right font-normal">{c.stats.windows}</th>
             </tr>
           </thead>
           <tbody>

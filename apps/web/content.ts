@@ -225,7 +225,8 @@ export const content = {
       usageText: "The computers that updated to the same version, the most downloaded one of each week. It is a minimum, because anyone who does not open Cuts on those days is not counted.",
       versionsTitle: "Latest versions",
       versionsText: "How many Macs and PCs updated to each version and how many new installs it brought.",
-      versionsInstalls: "New",
+      versionsUpdates: "Updates",
+      versionsInstalls: "New installs",
       howTitle: "How it's counted",
       how: [
         "On Mac only the .dmg installer counts. Updates download another file, so they don't mix. Installing or upgrading with Homebrew also downloads the .dmg.",
@@ -423,7 +424,8 @@ export const content = {
       usageText: "Los equipos que se actualizaron a una misma versión, la más descargada de cada semana. Es un mínimo, porque quien no abre Cuts esos días no cuenta.",
       versionsTitle: "Últimas versiones",
       versionsText: "Cuántos Mac y PC se actualizaron a cada versión y cuántas instalaciones nuevas trajo.",
-      versionsInstalls: "Nuevas",
+      versionsUpdates: "Actualizaciones",
+      versionsInstalls: "Instalaciones nuevas",
       howTitle: "Cómo se cuenta",
       how: [
         "En Mac solo cuenta el instalador .dmg. Las actualizaciones bajan otro fichero, así que no se mezclan. Instalar o actualizar con Homebrew también baja el .dmg.",

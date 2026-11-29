@@ -53,6 +53,16 @@ describe("stats page", () => {
     expect(text(html, "stats-version-installs-v1.6.0")).toBe("+4");
   });
 
+  it("labels the Mac and Windows columns of the versions table as updates and the last one as new installs, so nobody reads 1 update as 1 install next to 6 new ones", () => {
+    const labels = { es: ["Actualizaciones", "Instalaciones nuevas"], en: ["Updates", "New installs"] } as const;
+    for (const lang of LANGS) {
+      const html = view(stats, lang);
+      expect(text(html, "stats-versions-updates"), lang).toBe(labels[lang][0]);
+      expect(html, lang).toMatch(/<th colSpan="2"[^>]*><span data-testid="stats-versions-updates"/);
+      expect(text(html, "stats-versions-installs"), lang).toBe(labels[lang][1]);
+    }
+  });
+
   it("leaves out how many hours each version was the newest, a figure that told a visitor nothing", () => {
     for (const lang of LANGS) {
       const html = view(stats, lang);
