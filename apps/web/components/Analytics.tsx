@@ -8,7 +8,7 @@ import { analyticsCookieRemovals, consentCookie, consentRemoval, readConsent, ty
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 const button =
-  "cursor-pointer rounded-md border border-gray-300 px-3 py-1.5 font-medium text-gray-900 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gray-400 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-800";
+  "cursor-pointer rounded-md border border-gray-300 px-3 py-1.5 font-medium text-gray-900 transition-[background-color,scale] duration-150 ease-out hover:bg-gray-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gray-400 dark:border-gray-700 dark:text-gray-50 dark:hover:bg-gray-800";
 
 export function Analytics({ labels }: { labels: Content["consent"] }) {
   const [consent, setConsent] = useState<Consent | "ask" | null>(null);
