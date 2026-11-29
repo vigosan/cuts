@@ -42,7 +42,7 @@ export async function Home({ c }: { c: Content }) {
         <p className="max-w-xl text-lg text-pretty">{c.home.intro}</p>
         <Download home={c.home} />
         {stats && <HeroStats c={c} stats={stats} />}
-        <div className={`scroll-straighten mt-6 self-stretch ${wide}`}>
+        <div className="scroll-straighten mt-6 self-stretch">
           <LoopVideo
             src={`/screenshots/${c.lang}-${DROPS_VIDEO.video}`}
             poster={`/screenshots/${c.lang}-${DROPS_VIDEO.poster}`}
@@ -61,7 +61,7 @@ export async function Home({ c }: { c: Content }) {
       <article className="flex flex-col gap-6">
         <h2 className={heading}>{c.home.audioTitle}</h2>
         <p className="max-w-2xl text-pretty">{c.home.audioText}</p>
-        <div className={wide}>
+        <div>
           <LoopVideo
             src={`/screenshots/${c.lang}-${AUDIO_VIDEO.video}`}
             poster={`/screenshots/${c.lang}-${AUDIO_VIDEO.poster}`}
@@ -76,7 +76,7 @@ export async function Home({ c }: { c: Content }) {
       <article className="flex flex-col gap-6">
         <h2 className={heading}>{c.home.timelineTitle}</h2>
         <p className="max-w-2xl text-pretty">{c.home.timelineText}</p>
-        <div className={wide}>
+        <div>
           <Screenshot
             src={`/screenshots/${c.lang}-timeline.png`}
             dark={`/screenshots/${c.lang}-${DARK_SCREENSHOTS.timeline}.png`}
@@ -89,7 +89,7 @@ export async function Home({ c }: { c: Content }) {
       <article className="flex flex-col gap-6">
         <h2 className={heading}>{c.home.framingTitle}</h2>
         <p className="max-w-2xl text-pretty">{c.home.framingText}</p>
-        <div className={wide}>
+        <div>
           <Screenshot
             src={`/screenshots/${c.lang}-framing.png`}
             dark={`/screenshots/${c.lang}-${DARK_SCREENSHOTS.framing}.png`}
