@@ -27,7 +27,7 @@ export function IPhone({ c }: { c: Content }) {
         <a
           data-testid="iphone-app-store"
           href={APP_STORE}
-          className="rounded-[0.6rem] transition-[opacity,transform] duration-150 ease-out hover:opacity-80 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950"
+          className="rounded-[0.6rem] transition-[opacity,scale] duration-150 ease-out hover:opacity-80 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950"
         ><img src={`/badges/app-store-${c.lang}.svg`} alt={iphone.download} width={132} height={44} /></a>
         <Meta items={[c.home.free, iphone.requirements]} />
       </div>
