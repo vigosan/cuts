@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Home } from "./components/Home";
-import { AUDIO_VIDEO, content, DROPS_VIDEO } from "./content";
+import { AUDIO_VIDEO, content, DROPS_VIDEO, IPHONE_SCREENSHOTS } from "./content";
 import type { Stats } from "./stats";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -44,6 +44,19 @@ describe("home", () => {
     };
     for (const media of [DROPS_VIDEO.video, AUDIO_VIDEO.video, "es-timeline.png", "es-framing.png"]) {
       expect(wrapperOf(media)).not.toMatch(/-mx-/);
+    }
+  });
+
+  it("keeps the light and dark comparison and the iPhone row inside the page column too, so no section is wider than the rest of the page", async () => {
+    vi.stubGlobal("fetch", async () => new Response("[]"));
+    const html = renderToStaticMarkup(await Home({ c: content.es }));
+    const sectionOf = (needle: string) => {
+      const before = html.slice(0, html.indexOf(needle));
+      return before.slice(before.lastIndexOf("<article"));
+    };
+    for (const media of ["es-dark.png", `es-iphone-${IPHONE_SCREENSHOTS[0]}.png`]) {
+      expect(html).toContain(media);
+      expect(sectionOf(media)).not.toMatch(/-mx-/);
     }
   });
 

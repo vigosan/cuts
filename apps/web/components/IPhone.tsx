@@ -10,7 +10,7 @@ export function IPhone({ c }: { c: Content }) {
     <article id="iphone" className="flex scroll-mt-24 flex-col gap-6">
       <h2 className="text-2xl font-semibold tracking-tight text-balance text-gray-900 dark:text-gray-50">{iphone.title}</h2>
       <p className="max-w-2xl text-pretty">{iphone.text}</p>
-      <div className="grid grid-cols-3 gap-3 sm:gap-6 lg:-mx-12">
+      <div className="grid grid-cols-3 gap-3 sm:gap-6">
         {IPHONE_SCREENSHOTS.map((name) => (
           <img
             key={name}

@@ -8,8 +8,6 @@ import { LoopVideo } from "./LoopVideo";
 import { Page } from "./Page";
 import { frame, Screenshot } from "./Screenshot";
 
-const wide = "lg:-mx-24 xl:-mx-40";
-
 const heading = "text-2xl font-semibold tracking-tight text-balance text-gray-900 dark:text-gray-50";
 
 function Keys({ text }: { text: string }) {
@@ -99,11 +97,9 @@ export async function Home({ c }: { c: Content }) {
           />
         </div>
       </article>
-      <article className={`grid items-center gap-6 lg:grid-cols-[1fr_2fr] lg:gap-12 ${wide}`}>
-        <div className="flex flex-col gap-6">
-          <h2 className={heading}>{c.home.darkTitle}</h2>
-          <p className="text-pretty">{c.home.darkText}</p>
-        </div>
+      <article className="flex flex-col gap-6">
+        <h2 className={heading}>{c.home.darkTitle}</h2>
+        <p className="max-w-2xl text-pretty">{c.home.darkText}</p>
         <div className="relative">
           <img
             src={`/screenshots/${c.lang}-${DARK_SCREENSHOTS.dark}.png`}
