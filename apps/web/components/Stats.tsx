@@ -1,5 +1,5 @@
 import type { Content, Lang } from "@/content";
-import { fetchStats, installsInLast, type Stats as StatsData, totalInstalls, type Week, weeklyInstalls } from "@/stats";
+import { fetchStats, installsInLast, partialWeeks, type Stats as StatsData, totalInstalls, type Week, weeklyInstalls } from "@/stats";
 import { Page } from "./Page";
 
 const heading = "text-2xl font-semibold tracking-tight text-balance text-gray-900 dark:text-gray-50";
@@ -42,7 +42,21 @@ function Grid({ max, y, format }: { max: number; y: (v: number) => number; forma
   ));
 }
 
-function WeeklyBars({ weeks, label, format, quiet = false }: { weeks: Week[]; label: string; format: Format; quiet?: boolean }) {
+function WeeklyBars({
+  weeks,
+  label,
+  format,
+  quiet = false,
+  partial = [],
+  partialNote = "",
+}: {
+  weeks: Week[];
+  label: string;
+  format: Format;
+  quiet?: boolean;
+  partial?: string[];
+  partialNote?: string;
+}) {
   const fills = quiet ? ["fill-gray-400 dark:fill-gray-500", "fill-gray-300 dark:fill-gray-600"] : ["fill-gray-800 dark:fill-gray-100", "fill-gray-800/45 dark:fill-gray-100/45"];
   const H = 180;
   const max = niceMax(Math.max(...weeks.map((w) => w.mac + w.windows)));
@@ -52,26 +66,32 @@ function WeeklyBars({ weeks, label, format, quiet = false }: { weeks: Week[]; la
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible" role="img" aria-label={label}>
       <Grid max={max} y={y} format={format} />
-      {weeks.map((w, i) => (
-        <g key={w.week}>
-          <rect x={LEFT + i * band + band * 0.15} y={y(w.mac)} width={band * 0.7} height={y(0) - y(w.mac)} className={fills[0]}>
-            <title>{`${format.day(w.week)}: ${format.number(w.mac)}`}</title>
-          </rect>
-          <rect x={LEFT + i * band + band * 0.15} y={y(w.mac + w.windows)} width={band * 0.7} height={y(w.mac) - y(w.mac + w.windows)} className={fills[1]}>
-            <title>{`${format.day(w.week)}: ${format.number(w.windows)}`}</title>
-          </rect>
-          {(i === 0 || w.week.slice(0, 7) !== weeks[i - 1].week.slice(0, 7)) && (
-            <text x={LEFT + i * band + band / 2} y={H - 6} textAnchor="middle" className={axis}>
-              {format.month(w.week)}
-            </text>
-          )}
-        </g>
-      ))}
+      {weeks.map((w, i) => {
+        const isPartial = partial.includes(w.week);
+        const note = isPartial ? ` · ${partialNote}` : "";
+        return (
+          <g key={w.week}>
+            <g data-partial={isPartial ? "true" : undefined} className={isPartial ? "opacity-40" : undefined}>
+              <rect x={LEFT + i * band + band * 0.15} y={y(w.mac)} width={band * 0.7} height={y(0) - y(w.mac)} className={fills[0]}>
+                <title>{`${format.day(w.week)}: ${format.number(w.mac)}${note}`}</title>
+              </rect>
+              <rect x={LEFT + i * band + band * 0.15} y={y(w.mac + w.windows)} width={band * 0.7} height={y(w.mac) - y(w.mac + w.windows)} className={fills[1]}>
+                <title>{`${format.day(w.week)}: ${format.number(w.windows)}${note}`}</title>
+              </rect>
+            </g>
+            {(i === 0 || w.week.slice(0, 7) !== weeks[i - 1].week.slice(0, 7)) && (
+              <text x={LEFT + i * band + band / 2} y={H - 6} textAnchor="middle" className={axis}>
+                {format.month(w.week)}
+              </text>
+            )}
+          </g>
+        );
+      })}
     </svg>
   );
 }
 
-function Legend({ c, quiet = false }: { c: Content; quiet?: boolean }) {
+function Legend({ c, quiet = false, partial = false }: { c: Content; quiet?: boolean; partial?: boolean }) {
   const dots = quiet ? ["bg-gray-400 dark:bg-gray-500", "bg-gray-300 dark:bg-gray-600"] : ["bg-gray-800 dark:bg-gray-100", "bg-gray-800/45 dark:bg-gray-100/45"];
   return (
     <p className="flex gap-5 text-xs text-gray-500">
@@ -83,6 +103,12 @@ function Legend({ c, quiet = false }: { c: Content; quiet?: boolean }) {
         <span className={`size-2 rounded-full ${dots[1]}`} />
         {c.stats.windows}
       </span>
+      {partial && (
+        <span className="flex items-center gap-1.5">
+          <span className={`size-2 rounded-full opacity-40 ${dots[0]}`} />
+          <span data-testid="stats-weekly-partial">{c.stats.partialWeek}</span>
+        </span>
+      )}
     </p>
   );
 }
@@ -90,6 +116,7 @@ function Legend({ c, quiet = false }: { c: Content; quiet?: boolean }) {
 export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
   const format = formatter(c.lang);
   const days = stats.days;
+  const partial = partialWeeks(days);
   const latest = days[days.length - 1];
   const measuredSince = days.find((d) => !d.estimated)?.date ?? latest.date;
   const updated = stats.versions.find((v) => v.mac + v.windows > 0);
@@ -135,8 +162,8 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
 
       <article data-testid="stats-weekly" className="flex flex-col gap-6">
         <h2 className={heading}>{c.stats.weeklyTitle}</h2>
-        <WeeklyBars weeks={weeklyInstalls(days)} label={c.stats.weeklyTitle} format={format} />
-        <Legend c={c} />
+        <WeeklyBars weeks={weeklyInstalls(days)} label={c.stats.weeklyTitle} format={format} partial={partial} partialNote={c.stats.partialWeek.toLowerCase()} />
+        <Legend c={c} partial={partial.length > 0} />
       </article>
 
       <article data-testid="stats-usage" className="flex flex-col gap-6">

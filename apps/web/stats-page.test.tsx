@@ -131,6 +131,36 @@ describe("stats page", () => {
     expect(html).toContain('data-testid="stats-weekly"');
   });
 
+  it("dims the weeks that hold fewer days and says so in their tooltip, so a short first or current week is not read as a drop", () => {
+    const html = view(stats);
+    const weekly = html.slice(html.indexOf('data-testid="stats-weekly"'), html.indexOf('data-testid="stats-usage"'));
+    const bars = [...weekly.matchAll(/<g[^>]*data-partial="true"[^>]*>(.*?)<\/g>/g)];
+    expect(bars).toHaveLength(1);
+    expect(bars[0][0]).toContain("opacity-40");
+    expect(bars[0][1]).toContain("19 de octubre: 5 · semana incompleta");
+    expect(weekly.match(/semana incompleta/g)).toHaveLength(2);
+    expect(view(stats, "en")).toContain("October 19: 5 · partial week");
+  });
+
+  it("explains the dimmed bars in the legend only when there is one, in every language", () => {
+    for (const lang of LANGS) {
+      const html = view(stats, lang);
+      expect(text(html, "stats-weekly-partial"), lang).toBe(content[lang].stats.partialWeek);
+    }
+    expect(content.es.stats.partialWeek).toBe("Semana incompleta");
+    expect(content.en.stats.partialWeek).toBe("Partial week");
+    const full = { ...stats, days: [{ date: "2026-10-19", mac: 1, windows: 0 }, { date: "2026-10-25", mac: 3, windows: 1 }] };
+    expect(view(full)).not.toContain("stats-weekly-partial");
+    expect(view(full)).not.toContain("data-partial");
+  });
+
+  it("leaves the usage chart undimmed, since it is counted by release week and not by day", () => {
+    const html = view(stats);
+    const usage = html.slice(html.indexOf('data-testid="stats-usage"'), html.indexOf('data-testid="stats-versions"'));
+    expect(usage).not.toContain("data-partial");
+    expect(usage).not.toContain("semana incompleta");
+  });
+
   it("links the stats page from the footer of every page in both languages", () => {
     for (const lang of LANGS) {
       const html = renderToStaticMarkup(

@@ -3,6 +3,7 @@ import {
   type Day,
   fetchStats,
   installsInLast,
+  partialWeeks,
   recordSnapshot,
   releaseTotals,
   type StatsRelease,
@@ -170,6 +171,22 @@ describe("weeklyInstalls", () => {
   it("carries a week with no snapshot as zero instead of dropping it", () => {
     const days = [day("2026-10-05", 10), day("2026-10-19", 12)];
     expect(weeklyInstalls(days).map((w) => w.mac)).toEqual([10, 0, 2]);
+  });
+});
+
+describe("partialWeeks", () => {
+  it("marks the first week when counting started after its Monday and the last when its Sunday has not come yet, since those bars hold fewer days and would read as a drop", () => {
+    const days = [day("2026-10-07", 1), day("2026-10-18", 5), day("2026-10-22", 9)];
+    expect(partialWeeks(days)).toEqual(["2026-10-05", "2026-10-19"]);
+  });
+
+  it("leaves full first and last weeks unmarked, so only a real shortfall is dimmed", () => {
+    const days = [day("2026-10-05", 1), day("2026-10-18", 5)];
+    expect(partialWeeks(days)).toEqual([]);
+  });
+
+  it("marks a single unfinished week once", () => {
+    expect(partialWeeks([day("2026-10-07", 1), day("2026-10-08", 2)])).toEqual(["2026-10-05"]);
   });
 });
 

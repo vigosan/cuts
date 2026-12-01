@@ -157,6 +157,16 @@ export function weeklyInstalls(days: Day[]): Week[] {
   return weeks;
 }
 
+export function partialWeeks(days: Day[]): string[] {
+  if (days.length === 0) return [];
+  const first = days[0].date;
+  const last = days[days.length - 1].date;
+  const partial = new Set<string>();
+  if (mondayOf(first) !== first) partial.add(mondayOf(first));
+  if (dateOf(Date.parse(mondayOf(last)) + 6 * DAY_MS) !== last) partial.add(mondayOf(last));
+  return [...partial];
+}
+
 export async function fetchStats(): Promise<Stats | null> {
   try {
     const response = await fetch(STATS_URL, { next: { revalidate: 3600 } });
