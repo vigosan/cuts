@@ -24,13 +24,13 @@ describe("hero stats", () => {
     expect(text(render(stats, "en"), "hero-stats-total")).toBe("1,299");
   });
 
-  it("counts the Mac and Windows installs of the last seven days, the page's measure of new people", () => {
-    expect(text(render(stats), "hero-stats-week")).toBe("+119");
-  });
-
-  it("leaves the weekly figure out when the week brought no installs, since it would read as nobody downloads this next to the button", () => {
-    const flat = { ...stats, days: stats.days.map((d) => ({ ...d, mac: 371, windows: 928 })) };
-    expect(render(flat)).not.toContain("hero-stats-week");
+  it("keeps the pill to the total and the link, the same quiet shape as the other product sites, so the hero has one figure to read", () => {
+    for (const lang of ["es", "en"] as const) {
+      const html = render(stats, lang);
+      expect(html, lang).not.toContain("hero-stats-week");
+      expect(html, lang).not.toContain("<svg");
+      expect(html, lang).not.toContain(content[lang].stats.lastWeek);
+    }
   });
 
   it("calls the pill's figure new installs, the same words as the stats page, so the two never seem to disagree", () => {
