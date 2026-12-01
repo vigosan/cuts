@@ -58,6 +58,22 @@ describe("stats page", () => {
     expect(text(view(stats), "stats-month")).toBe("+25");
   });
 
+  it("states how many computers took the latest version as a smaller second figure, under the new installs", () => {
+    const busy = { ...stats, usage: [{ week: "2026-10-19", mac: 1, windows: 1 }, { week: "2026-10-26", mac: 1100, windows: 200 }] };
+    const html = view(busy);
+    expect(text(html, "stats-usage-latest")).toBe("1.300");
+    expect(html.indexOf('data-testid="stats-total"')).toBeLessThan(html.indexOf('data-testid="stats-usage-latest"'));
+  });
+
+  it("leaves the second figure out before any version has been updated to, instead of showing zero computers", () => {
+    const html = view({ ...stats, usage: [] });
+    expect(html).not.toContain("stats-usage-latest");
+    expect(html).not.toContain("NaN");
+    expect(html).toContain('data-testid="stats-usage"');
+    const usage = html.slice(html.indexOf('data-testid="stats-usage"'), html.indexOf('data-testid="stats-versions"'));
+    expect(usage).not.toContain("<svg");
+  });
+
   it("shows no Linux figure, which was mostly automatic fetches", () => {
     expect(view(stats)).not.toContain("stats-linux");
   });

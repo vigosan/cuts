@@ -42,7 +42,8 @@ function Grid({ max, y, format }: { max: number; y: (v: number) => number; forma
   ));
 }
 
-function WeeklyBars({ weeks, label, format }: { weeks: Week[]; label: string; format: Format }) {
+function WeeklyBars({ weeks, label, format, quiet = false }: { weeks: Week[]; label: string; format: Format; quiet?: boolean }) {
+  const fills = quiet ? ["fill-gray-400 dark:fill-gray-500", "fill-gray-300 dark:fill-gray-600"] : ["fill-gray-800 dark:fill-gray-100", "fill-gray-800/45 dark:fill-gray-100/45"];
   const H = 180;
   const max = niceMax(Math.max(...weeks.map((w) => w.mac + w.windows)));
   const band = (W - LEFT - RIGHT) / weeks.length;
@@ -53,10 +54,10 @@ function WeeklyBars({ weeks, label, format }: { weeks: Week[]; label: string; fo
       <Grid max={max} y={y} format={format} />
       {weeks.map((w, i) => (
         <g key={w.week}>
-          <rect x={LEFT + i * band + band * 0.15} y={y(w.mac)} width={band * 0.7} height={y(0) - y(w.mac)} className="fill-gray-800 dark:fill-gray-100">
+          <rect x={LEFT + i * band + band * 0.15} y={y(w.mac)} width={band * 0.7} height={y(0) - y(w.mac)} className={fills[0]}>
             <title>{`${format.day(w.week)}: ${format.number(w.mac)}`}</title>
           </rect>
-          <rect x={LEFT + i * band + band * 0.15} y={y(w.mac + w.windows)} width={band * 0.7} height={y(w.mac) - y(w.mac + w.windows)} className="fill-gray-800/45 dark:fill-gray-100/45">
+          <rect x={LEFT + i * band + band * 0.15} y={y(w.mac + w.windows)} width={band * 0.7} height={y(w.mac) - y(w.mac + w.windows)} className={fills[1]}>
             <title>{`${format.day(w.week)}: ${format.number(w.windows)}`}</title>
           </rect>
           {(i === 0 || w.week.slice(0, 7) !== weeks[i - 1].week.slice(0, 7)) && (
@@ -70,15 +71,16 @@ function WeeklyBars({ weeks, label, format }: { weeks: Week[]; label: string; fo
   );
 }
 
-function Legend({ c }: { c: Content }) {
+function Legend({ c, quiet = false }: { c: Content; quiet?: boolean }) {
+  const dots = quiet ? ["bg-gray-400 dark:bg-gray-500", "bg-gray-300 dark:bg-gray-600"] : ["bg-gray-800 dark:bg-gray-100", "bg-gray-800/45 dark:bg-gray-100/45"];
   return (
     <p className="flex gap-5 text-xs text-gray-500">
       <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-gray-800 dark:bg-gray-100" />
+        <span className={`size-2 rounded-full ${dots[0]}`} />
         {c.stats.mac}
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-gray-800/45 dark:bg-gray-100/45" />
+        <span className={`size-2 rounded-full ${dots[1]}`} />
         {c.stats.windows}
       </span>
     </p>
@@ -90,6 +92,7 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
   const days = stats.days;
   const latest = days[days.length - 1];
   const measuredSince = days.find((d) => !d.estimated)?.date ?? latest.date;
+  const lastUsage = stats.usage.at(-1);
   return (
     <>
       <section className="flex flex-col gap-3">
@@ -136,9 +139,21 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
 
       <article data-testid="stats-usage" className="flex flex-col gap-6">
         <h2 className={heading}>{c.stats.usageTitle}</h2>
+        {lastUsage && (
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span data-testid="stats-usage-latest" className="text-3xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-gray-50">
+              {format.number(lastUsage.mac + lastUsage.windows)}
+            </span>
+            <span className="text-sm">{c.stats.usageFigure}</span>
+          </p>
+        )}
         <p className="max-w-2xl text-pretty">{c.stats.usageText}</p>
-        <WeeklyBars weeks={stats.usage} label={c.stats.usageTitle} format={format} />
-        <Legend c={c} />
+        {lastUsage && (
+          <>
+            <WeeklyBars weeks={stats.usage} label={c.stats.usageTitle} format={format} quiet />
+            <Legend c={c} quiet />
+          </>
+        )}
       </article>
 
       <article data-testid="stats-versions" className="flex flex-col gap-6">
