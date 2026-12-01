@@ -33,6 +33,15 @@ describe("hero stats", () => {
     expect(render(flat)).not.toContain("hero-stats-week");
   });
 
+  it("calls the pill's figure new installs, the same words as the stats page, so the two never seem to disagree", () => {
+    const one = { ...stats, days: [{ date: "2026-11-11", mac: 1, windows: 0 }] };
+    const after = (html: string) => html.slice(html.indexOf(">", html.indexOf('data-testid="hero-stats-total"')) + 1).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(after(render(one))).toMatch(/^ ?1 instalación nueva\b/);
+    expect(after(render(stats))).toMatch(/^ ?1\.299 instalaciones nuevas\b/);
+    expect(after(render(one, "en"))).toMatch(/^ ?1 new install\b/);
+    expect(after(render(stats, "en"))).toMatch(/^ ?1,299 new installs\b/);
+  });
+
   it("links the stats page in each language, since the footer alone kept it out of sight", () => {
     expect(render(stats)).toMatch(new RegExp(`data-testid="hero-stats-link" href="${content.es.routes.stats}"`));
     expect(render(stats, "en")).toMatch(new RegExp(`data-testid="hero-stats-link" href="${content.en.routes.stats}"`));
