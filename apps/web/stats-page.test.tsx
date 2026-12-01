@@ -31,6 +31,33 @@ describe("stats page", () => {
     expect(text(view(stats), "stats-total")).toBe("34");
   });
 
+  it("names what the big number counts right above it, so nobody reads it as every download", () => {
+    for (const lang of LANGS) {
+      const html = view(stats, lang);
+      expect(html.indexOf('data-testid="stats-total-label"'), lang).toBeGreaterThan(-1);
+      expect(html.indexOf('data-testid="stats-total-label"'), lang).toBeLessThan(html.indexOf('data-testid="stats-total"'));
+    }
+    expect(text(view(stats), "stats-total-label")).toBe("Instalaciones nuevas desde el 25 de octubre, sin actualizaciones ni bots");
+    expect(text(view(stats, "en"), "stats-total-label")).toBe("New installs since October 25, updates and bots left out");
+  });
+
+  it("folds Mac and Windows into one quiet line under the figure, so the page keeps a single headline number", () => {
+    const big = { ...stats, days: [{ date: "2026-11-01", mac: 1200, windows: 309 }] };
+    const html = view(big);
+    expect(text(html, "stats-mac")).toBe("1.200");
+    expect(text(html, "stats-windows")).toBe("309");
+    expect(html.indexOf('data-testid="stats-total"')).toBeLessThan(html.indexOf('data-testid="stats-mac"'));
+    expect(html.indexOf('data-testid="stats-mac"')).toBeLessThan(html.indexOf('data-testid="stats-weekly"'));
+    const line = html.slice(html.indexOf('data-testid="stats-mac"'), html.indexOf('data-testid="stats-windows"'));
+    expect(line).not.toContain("<div");
+  });
+
+  it("shows the last 7 and 30 days as plus figures, and +0 on a quiet week rather than hiding it", () => {
+    const flat = { ...stats, days: [{ date: "2026-10-31", mac: 21, windows: 11 }, { date: "2026-11-01", mac: 21, windows: 11 }] };
+    expect(text(view(flat), "stats-week")).toBe("+0");
+    expect(text(view(stats), "stats-month")).toBe("+25");
+  });
+
   it("shows no Linux figure, which was mostly automatic fetches", () => {
     expect(view(stats)).not.toContain("stats-linux");
   });

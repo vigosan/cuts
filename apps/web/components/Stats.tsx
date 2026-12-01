@@ -85,17 +85,6 @@ function Legend({ c }: { c: Content }) {
   );
 }
 
-function Figure({ value, label, testid }: { value: string; label: string; testid: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 border-t border-gray-200 pt-3 dark:border-gray-800">
-      <span data-testid={testid} className="text-2xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">
-        {value}
-      </span>
-      <span className="text-sm">{label}</span>
-    </div>
-  );
-}
-
 export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
   const format = formatter(c.lang);
   const days = stats.days;
@@ -104,20 +93,37 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
   return (
     <>
       <section className="flex flex-col gap-3">
+        <p data-testid="stats-total-label" className="text-pretty">
+          {c.stats.total.replace("{date}", format.day(days[0].date))}
+        </p>
         <p data-testid="stats-total" className="text-6xl font-semibold tracking-tight tabular-nums text-gray-900 sm:text-7xl dark:text-gray-50">
           {format.number(totalInstalls(stats))}
         </p>
-        <p>{c.stats.total.replace("{date}", format.day(days[0].date))}</p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Figure value={format.number(latest.mac)} label={c.stats.mac} testid="stats-mac" />
-          <Figure value={format.number(latest.windows)} label={c.stats.windows} testid="stats-windows" />
-        </div>
+        <p className="text-sm text-gray-500">
+          <span data-testid="stats-mac" className="tabular-nums text-gray-900 dark:text-gray-50">
+            {format.number(latest.mac)}
+          </span>{" "}
+          {c.stats.mac}
+          <span aria-hidden className="mx-1.5 text-gray-300 dark:text-gray-700">
+            ·
+          </span>
+          <span data-testid="stats-windows" className="tabular-nums text-gray-900 dark:text-gray-50">
+            {format.number(latest.windows)}
+          </span>{" "}
+          {c.stats.windows}
+        </p>
         <div className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <span>
-            <b className="font-mono text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">+{format.number(installsInLast(days, 7))}</b> {c.stats.lastWeek}
+            <b data-testid="stats-week" className="font-mono text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">
+              +{format.number(installsInLast(days, 7))}
+            </b>{" "}
+            {c.stats.lastWeek}
           </span>
           <span>
-            <b className="font-mono text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">+{format.number(installsInLast(days, 30))}</b> {c.stats.lastMonth}
+            <b data-testid="stats-month" className="font-mono text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-50">
+              +{format.number(installsInLast(days, 30))}
+            </b>{" "}
+            {c.stats.lastMonth}
           </span>
         </div>
       </section>

@@ -217,7 +217,7 @@ export const content = {
     stats: {
       title: "How many people install Cuts",
       lede: "Cuts has no telemetry, so it doesn't know who uses it. What is public is how many times each installer is downloaded from GitHub. These figures come from that.",
-      total: "new installs since {date}, updates and bots left out",
+      total: "New installs since {date}, updates and bots left out",
       mac: "Mac",
       windows: "Windows",
       lastWeek: "in the last 7 days",
@@ -419,7 +419,7 @@ export const content = {
     stats: {
       title: "Cuánta gente instala Cuts",
       lede: "Cuts no tiene telemetría, así que no sabe quién lo usa. Lo que sí es público es cuántas veces se baja cada instalador en GitHub. Con eso salen estas cifras.",
-      total: "instalaciones nuevas desde el {date}, sin actualizaciones ni bots",
+      total: "Instalaciones nuevas desde el {date}, sin actualizaciones ni bots",
       mac: "Mac",
       windows: "Windows",
       lastWeek: "en los últimos 7 días",
