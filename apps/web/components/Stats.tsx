@@ -92,7 +92,9 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
   const days = stats.days;
   const latest = days[days.length - 1];
   const measuredSince = days.find((d) => !d.estimated)?.date ?? latest.date;
-  const lastUsage = stats.usage.at(-1);
+  const updated = stats.versions.find((v) => v.mac + v.windows > 0);
+  const updatedCount = updated ? updated.mac + updated.windows : 0;
+  const usageFigure = new Intl.PluralRules(c.lang).select(updatedCount) === "one" ? c.stats.usageFigure.one : c.stats.usageFigure.other;
   return (
     <>
       <section className="flex flex-col gap-3">
@@ -139,16 +141,16 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
 
       <article data-testid="stats-usage" className="flex flex-col gap-6">
         <h2 className={heading}>{c.stats.usageTitle}</h2>
-        {lastUsage && (
+        {updated && (
           <p className="flex flex-wrap items-baseline gap-x-2">
             <span data-testid="stats-usage-latest" className="text-3xl font-semibold tracking-tight tabular-nums text-gray-900 dark:text-gray-50">
-              {format.number(lastUsage.mac + lastUsage.windows)}
+              {format.number(updatedCount)}
             </span>
-            <span className="text-sm">{c.stats.usageFigure}</span>
+            <span className="text-sm">{usageFigure.replace("{version}", updated.version)}</span>
           </p>
         )}
         <p className="max-w-2xl text-pretty">{c.stats.usageText}</p>
-        {lastUsage && (
+        {stats.usage.length > 0 && (
           <>
             <WeeklyBars weeks={stats.usage} label={c.stats.usageTitle} format={format} quiet />
             <Legend c={c} quiet />

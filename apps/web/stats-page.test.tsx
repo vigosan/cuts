@@ -58,15 +58,24 @@ describe("stats page", () => {
     expect(text(view(stats), "stats-month")).toBe("+25");
   });
 
-  it("states how many computers took the latest version as a smaller second figure, under the new installs", () => {
-    const busy = { ...stats, usage: [{ week: "2026-10-19", mac: 1, windows: 1 }, { week: "2026-10-26", mac: 1100, windows: 200 }] };
+  it("states how many computers updated to the newest version that has updates, naming it, as a smaller second figure under the new installs", () => {
+    const busy = { ...stats, versions: [{ version: "v1.7.0", mac: 0, windows: 0, installs: 2 }, { version: "v1.6.0", mac: 1100, windows: 200, installs: 4 }, { version: "v1.5.0", mac: 3000, windows: 0, installs: 7 }] };
     const html = view(busy);
     expect(text(html, "stats-usage-latest")).toBe("1.300");
+    expect(html).toContain("equipos se actualizaron a la v1.6.0");
+    expect(view(busy, "en")).toContain("computers updated to v1.6.0");
     expect(html.indexOf('data-testid="stats-total"')).toBeLessThan(html.indexOf('data-testid="stats-usage-latest"'));
   });
 
+  it("reads singular when a single computer updated, so the figure never says 1 computers", () => {
+    const one = { ...stats, versions: [{ version: "v1.6.0", mac: 1, windows: 0, installs: 4 }] };
+    expect(view(one)).toContain("equipo se actualizó a la v1.6.0");
+    expect(view(one, "en")).toContain("computer updated to v1.6.0");
+  });
+
   it("leaves the second figure out before any version has been updated to, instead of showing zero computers", () => {
-    const html = view({ ...stats, usage: [] });
+    const fresh = { ...stats, usage: [], versions: [{ version: "v1.6.0", mac: 0, windows: 0, installs: 4 }] };
+    const html = view(fresh);
     expect(html).not.toContain("stats-usage-latest");
     expect(html).not.toContain("NaN");
     expect(html).toContain('data-testid="stats-usage"');
