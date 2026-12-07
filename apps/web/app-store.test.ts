@@ -61,8 +61,13 @@ describe("storeUnits", () => {
     expect(storeUnits(report([[CUTS_APPLE_ID, "1F", -1]]))).toEqual({ mac: 0, ios: 0 });
   });
 
-  it("reads a report with no rows as a day with no installs", () => {
+  it("reads a report with no rows as a day with no installs, since Apple sends the header alone when only other products sold", () => {
     expect(storeUnits(report([]))).toEqual({ mac: 0, ios: 0 });
+  });
+
+  it("fails on a report without the columns it reads, since counting nothing would store a zero nobody measured", () => {
+    expect(() => storeUnits("<html>Service unavailable</html>")).toThrow(/Apple Identifier/);
+    expect(() => storeUnits(["Apple Identifier", "Units"].join("\t"))).toThrow(/Product Type Identifier/);
   });
 });
 
@@ -89,16 +94,27 @@ describe("storeDays", () => {
     ]);
   });
 
-  it("asks only for the days after the last one stored, since the workflow runs every hour", async () => {
+  it("asks again for the last two days stored and then for the new ones, since Apple can publish a day before every region is in", async () => {
     const previous = [
       { date: "2026-11-01", mac: 1, ios: 2 },
       { date: "2026-11-02", mac: 0, ios: 3 },
+      { date: "2026-11-03", mac: 0, ios: 0 },
     ];
-    const { asked, ask } = asking({});
-    const days = await storeDays(previous, "2026-11-05", ask);
-    expect(asked).toEqual(["2026-11-03", "2026-11-04"]);
-    expect(days.slice(0, 2)).toEqual(previous);
-    expect(days).toHaveLength(4);
+    const { asked, ask } = asking({ "2026-11-03": ok(6) });
+    const days = await storeDays(previous, "2026-11-06", ask);
+    expect(asked).toEqual(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"]);
+    expect(days).toEqual([
+      { date: "2026-11-01", mac: 1, ios: 2 },
+      { date: "2026-11-02", mac: 0, ios: 1 },
+      { date: "2026-11-03", mac: 0, ios: 6 },
+      { date: "2026-11-04", mac: 0, ios: 1 },
+      { date: "2026-11-05", mac: 0, ios: 1 },
+    ]);
+  });
+
+  it("fails when a day older than three days is still not published, since a history stuck on one date would look healthy forever", async () => {
+    const { ask } = asking({ "2026-11-02": { status: "pending" } });
+    await expect(storeDays([], "2026-11-10", ask)).rejects.toThrow(/2026-11-02/);
   });
 
   it("stores a day Apple says had no sales as zero and keeps going, so one quiet day does not stall the history", async () => {
@@ -119,11 +135,13 @@ describe("storeDays", () => {
     await expect(storeDays([], "2026-11-04", () => Promise.reject(new Error("403")))).rejects.toThrow("403");
   });
 
-  it("asks nothing when yesterday is already stored", async () => {
-    const { asked, ask } = asking({});
-    const previous = [{ date: "2026-11-03", mac: 0, ios: 1 }];
+  it("keeps what is stored when Apple has nothing newer, since the workflow runs every hour and most runs bring no new day", async () => {
+    const previous = [
+      { date: "2026-11-02", mac: 0, ios: 2 },
+      { date: "2026-11-03", mac: 0, ios: 1 },
+    ];
+    const { ask } = asking({ "2026-11-02": ok(2), "2026-11-03": { status: "pending" } });
     expect(await storeDays(previous, "2026-11-04", ask)).toEqual(previous);
-    expect(asked).toEqual([]);
   });
 });
 
@@ -137,7 +155,7 @@ describe("appleReport", () => {
   };
   const error = (detail: string) => JSON.stringify({ errors: [{ status: "404", code: "NOT_FOUND", detail }] });
 
-  it("asks Apple for the daily sales summary of that vendor and date and unzips it", async () => {
+  it("asks Apple for the daily sales summary of that vendor and date and unzips it, since that is the only report with first downloads per app", async () => {
     const fetched = answer(200, gzipSync("a\tb"));
     expect(await appleReport("2026-11-02", "81234567", "token")).toEqual({ status: "ok", text: "a\tb" });
     const url = new URL(String(fetched.mock.calls[0][0]));
@@ -168,7 +186,7 @@ describe("appleReport", () => {
 });
 
 describe("appleToken", () => {
-  it("signs a short-lived token Apple accepts for that key and issuer", () => {
+  it("signs a short-lived token for that key and issuer, since Apple rejects any request without one", () => {
     const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
     const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
     const [head, claims, signature] = appleToken("KEYID12345", "issuer-id", pem, 1_800_000_000).split(".");

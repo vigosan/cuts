@@ -18,9 +18,14 @@ export function storeUnits(report: string): { mac: number; ios: number } {
     .trim()
     .split("\n")
     .map((line) => line.split("\t").map((cell) => cell.trim()));
-  const app = header.indexOf("Apple Identifier");
-  const type = header.indexOf("Product Type Identifier");
-  const units = header.indexOf("Units");
+  const column = (name: string) => {
+    const index = header.indexOf(name);
+    if (index < 0) throw new Error(`Apple sales report has no ${name} column`);
+    return index;
+  };
+  const app = column("Apple Identifier");
+  const type = column("Product Type Identifier");
+  const units = column("Units");
   const sum = (types: string[]) =>
     Math.max(
       0,
@@ -30,16 +35,20 @@ export function storeUnits(report: string): { mac: number; ios: number } {
 }
 
 export async function storeDays(previous: StoreDay[], today: string, report: (date: string) => Promise<Report>): Promise<StoreDay[]> {
-  const days = [...previous];
-  const last = days.at(-1);
+  const days = new Map(previous.map((day) => [day.date, day]));
+  const last = previous.at(-1);
+  const since = Date.parse(STORE_SINCE);
   const end = Date.parse(today);
-  for (let ms = last ? Date.parse(last.date) + DAY_MS : Date.parse(STORE_SINCE); ms < end; ms += DAY_MS) {
+  for (let ms = last ? Math.max(since, Date.parse(last.date) - DAY_MS) : since; ms < end; ms += DAY_MS) {
     const date = new Date(ms).toISOString().slice(0, 10);
     const answer = await report(date);
-    if (answer.status === "pending") break;
-    days.push({ date, ...(answer.status === "ok" ? storeUnits(answer.text) : { mac: 0, ios: 0 }) });
+    if (answer.status === "pending") {
+      if (end - ms > 3 * DAY_MS) throw new Error(`Apple sales report for ${date} is still not published`);
+      break;
+    }
+    days.set(date, { date, ...(answer.status === "ok" ? storeUnits(answer.text) : { mac: 0, ios: 0 }) });
   }
-  return days;
+  return [...days.values()];
 }
 
 export function appleToken(keyId: string, issuerId: string, privateKey: string, now: number): string {
