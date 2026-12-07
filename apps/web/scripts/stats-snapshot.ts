@@ -42,5 +42,7 @@ async function fetchStore(previous: StoreDay[], today: string): Promise<StoreDay
 
 const now = new Date().toISOString();
 const previous = await readPrevious();
-const store = await fetchStore(previous?.store ?? [], now.slice(0, 10));
-await writeFile(path, `${JSON.stringify(recordSnapshot(previous, await fetchReleases(), now, store))}\n`);
+const stored = previous?.store ?? [];
+const store = await fetchStore(stored, now.slice(0, 10)).catch((error: unknown) => error);
+await writeFile(path, `${JSON.stringify(recordSnapshot(previous, await fetchReleases(), now, Array.isArray(store) ? store : stored))}\n`);
+if (!Array.isArray(store)) throw store;

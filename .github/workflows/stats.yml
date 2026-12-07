@@ -39,6 +39,7 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           ASC_VENDOR_NUMBER: ${{ secrets.ASC_VENDOR_NUMBER }}
       - name: Commit the snapshot
+        if: always()
         working-directory: ${{ runner.temp }}/stats
         run: |
           git add stats.json
