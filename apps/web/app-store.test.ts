@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { CUTS_APPLE_ID, storeUnits } from "./app-store";
+import { generateKeyPairSync, verify } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { appleReport, appleToken, CUTS_APPLE_ID, type Report, storeDays, storeUnits } from "./app-store";
 
 const HEADER = [
   "Provider",
@@ -61,5 +63,117 @@ describe("storeUnits", () => {
 
   it("reads a report with no rows as a day with no installs", () => {
     expect(storeUnits(report([]))).toEqual({ mac: 0, ios: 0 });
+  });
+});
+
+describe("storeDays", () => {
+  const ok = (ios: number): Report => ({ status: "ok", text: report([[CUTS_APPLE_ID, "1F", ios]]) });
+
+  function asking(answers: Record<string, Report>) {
+    const asked: string[] = [];
+    const ask = async (date: string) => {
+      asked.push(date);
+      return answers[date] ?? ok(1);
+    };
+    return { asked, ask };
+  }
+
+  it("starts from the day the App Store began to count and stops at yesterday, since today's report does not exist yet", async () => {
+    const { asked, ask } = asking({});
+    const days = await storeDays([], "2026-11-04", ask);
+    expect(asked).toEqual(["2026-11-01", "2026-11-02", "2026-11-03"]);
+    expect(days).toEqual([
+      { date: "2026-11-01", mac: 0, ios: 1 },
+      { date: "2026-11-02", mac: 0, ios: 1 },
+      { date: "2026-11-03", mac: 0, ios: 1 },
+    ]);
+  });
+
+  it("asks only for the days after the last one stored, since the workflow runs every hour", async () => {
+    const previous = [
+      { date: "2026-11-01", mac: 1, ios: 2 },
+      { date: "2026-11-02", mac: 0, ios: 3 },
+    ];
+    const { asked, ask } = asking({});
+    const days = await storeDays(previous, "2026-11-05", ask);
+    expect(asked).toEqual(["2026-11-03", "2026-11-04"]);
+    expect(days.slice(0, 2)).toEqual(previous);
+    expect(days).toHaveLength(4);
+  });
+
+  it("stores a day Apple says had no sales as zero and keeps going, so one quiet day does not stall the history", async () => {
+    const { asked, ask } = asking({ "2026-11-02": { status: "none" } });
+    const days = await storeDays([], "2026-11-04", ask);
+    expect(asked).toHaveLength(3);
+    expect(days[1]).toEqual({ date: "2026-11-02", mac: 0, ios: 0 });
+  });
+
+  it("stops at a day Apple has not published yet, since storing it as zero would lose its installs for good", async () => {
+    const { asked, ask } = asking({ "2026-11-02": { status: "pending" } });
+    const days = await storeDays([], "2026-11-04", ask);
+    expect(asked).toEqual(["2026-11-01", "2026-11-02"]);
+    expect(days).toEqual([{ date: "2026-11-01", mac: 0, ios: 1 }]);
+  });
+
+  it("fails when Apple fails, so a broken key shows as a failed run instead of a flat line", async () => {
+    await expect(storeDays([], "2026-11-04", () => Promise.reject(new Error("403")))).rejects.toThrow("403");
+  });
+
+  it("asks nothing when yesterday is already stored", async () => {
+    const { asked, ask } = asking({});
+    const previous = [{ date: "2026-11-03", mac: 0, ios: 1 }];
+    expect(await storeDays(previous, "2026-11-04", ask)).toEqual(previous);
+    expect(asked).toEqual([]);
+  });
+});
+
+describe("appleReport", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const answer = (status: number, body: BodyInit) => {
+    const fetched = vi.fn(async (_url: string | URL, _init?: RequestInit) => new Response(body, { status }));
+    vi.stubGlobal("fetch", fetched);
+    return fetched;
+  };
+  const error = (detail: string) => JSON.stringify({ errors: [{ status: "404", code: "NOT_FOUND", detail }] });
+
+  it("asks Apple for the daily sales summary of that vendor and date and unzips it", async () => {
+    const fetched = answer(200, gzipSync("a\tb"));
+    expect(await appleReport("2026-11-02", "81234567", "token")).toEqual({ status: "ok", text: "a\tb" });
+    const url = new URL(String(fetched.mock.calls[0][0]));
+    expect(url.origin + url.pathname).toBe("https://api.appstoreconnect.apple.com/v1/salesReports");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      "filter[frequency]": "DAILY",
+      "filter[reportType]": "SALES",
+      "filter[reportSubType]": "SUMMARY",
+      "filter[vendorNumber]": "81234567",
+      "filter[reportDate]": "2026-11-02",
+    });
+    expect(new Headers(fetched.mock.calls[0][1]?.headers).get("authorization")).toBe("Bearer token");
+  });
+
+  it("tells a day without sales from a day not published yet, since only the first one is really zero", async () => {
+    answer(404, error("There were no sales for the date specified."));
+    expect(await appleReport("2026-11-02", "81234567", "token")).toEqual({ status: "none" });
+    answer(404, error("Report is not available yet. Daily reports for the Americas are available by 5 am Pacific Time."));
+    expect(await appleReport("2026-11-02", "81234567", "token")).toEqual({ status: "pending" });
+  });
+
+  it("fails with Apple's status and answer on anything else, so the run log says why", async () => {
+    answer(403, JSON.stringify({ errors: [{ detail: "The API key in use does not allow this request" }] }));
+    await expect(appleReport("2026-11-02", "81234567", "token")).rejects.toThrow(/403[\s\S]*does not allow/);
+    answer(404, error("Something else"));
+    await expect(appleReport("2026-11-02", "81234567", "token")).rejects.toThrow(/404/);
+  });
+});
+
+describe("appleToken", () => {
+  it("signs a short-lived token Apple accepts for that key and issuer", () => {
+    const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    const [head, claims, signature] = appleToken("KEYID12345", "issuer-id", pem, 1_800_000_000).split(".");
+    expect(JSON.parse(Buffer.from(head, "base64url").toString())).toEqual({ alg: "ES256", kid: "KEYID12345", typ: "JWT" });
+    expect(JSON.parse(Buffer.from(claims, "base64url").toString())).toEqual({ iss: "issuer-id", iat: 1_800_000_000, exp: 1_800_000_600, aud: "appstoreconnect-v1" });
+    expect(verify("sha256", Buffer.from(`${head}.${claims}`), { key: publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(signature, "base64url"))).toBe(true);
   });
 });
