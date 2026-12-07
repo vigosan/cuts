@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { recordSnapshot, type Stats, type StatsRelease } from "../stats.ts";
+import { appleReport, appleToken, storeDays } from "../app-store.ts";
+import { recordSnapshot, type Stats, type StatsRelease, type StoreDay } from "../stats.ts";
 
 const path = process.argv[2];
 if (!path) {
@@ -30,4 +31,16 @@ async function fetchReleases(): Promise<StatsRelease[]> {
   }
 }
 
-await writeFile(path, `${JSON.stringify(recordSnapshot(await readPrevious(), await fetchReleases(), new Date().toISOString()))}\n`);
+async function fetchStore(previous: StoreDay[], today: string): Promise<StoreDay[]> {
+  const names = ["ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_PRIVATE_KEY", "ASC_VENDOR_NUMBER"];
+  const missing = names.filter((name) => !process.env[name]);
+  if (missing.length > 0) throw new Error(`Missing App Store Connect variables: ${missing.join(", ")}`);
+  const [keyId, issuerId, privateKey, vendor] = names.map((name) => process.env[name] as string);
+  const token = appleToken(keyId, issuerId, privateKey, Math.floor(Date.now() / 1000));
+  return storeDays(previous, today, (date) => appleReport(date, vendor, token));
+}
+
+const now = new Date().toISOString();
+const previous = await readPrevious();
+const store = await fetchStore(previous?.store ?? [], now.slice(0, 10));
+await writeFile(path, `${JSON.stringify(recordSnapshot(previous, await fetchReleases(), now, store))}\n`);

@@ -98,7 +98,7 @@ describe("recordSnapshot", () => {
   ];
 
   it("rebuilds the days before the first snapshot from each release window, since GitHub keeps only today's totals and the web always serves the newest installer", () => {
-    const { days } = recordSnapshot(null, releases, "2026-10-04T10:00:00Z");
+    const { days } = recordSnapshot(null, releases, "2026-10-04T10:00:00Z", []);
     expect(days).toEqual([
       { date: "2026-10-01", mac: 2, windows: 0, estimated: true },
       { date: "2026-10-02", mac: 4, windows: 0, estimated: true },
@@ -109,7 +109,7 @@ describe("recordSnapshot", () => {
 
   it("appends to an existing history instead of rebuilding it, so measured days are never rewritten by an estimate", () => {
     const previous = { days: [{ date: "2026-10-03", mac: 9, windows: 1 }], versions: [], usage: [] };
-    expect(recordSnapshot(previous, releases, "2026-10-04T10:00:00Z").days).toEqual([
+    expect(recordSnapshot(previous, releases, "2026-10-04T10:00:00Z", []).days).toEqual([
       { date: "2026-10-03", mac: 9, windows: 1 },
       { date: "2026-10-04", mac: 10, windows: 2 },
     ]);
@@ -117,7 +117,7 @@ describe("recordSnapshot", () => {
 
   it("rebuilds a history stored while Windows still counted updates, which carries a Linux figure and cannot be continued with installs alone", () => {
     const previous = { days: [{ date: "2026-10-03", mac: 9, windows: 40, linux: 3 }], macUpdates: [] } as never;
-    const { days } = recordSnapshot(previous, releases, "2026-10-04T10:00:00Z");
+    const { days } = recordSnapshot(previous, releases, "2026-10-04T10:00:00Z", []);
     expect(days.at(-2)).toEqual({ date: "2026-10-03", mac: 7, windows: 1, estimated: true });
   });
 
@@ -130,20 +130,27 @@ describe("recordSnapshot", () => {
       versions: [],
       usage: [],
     };
-    const { days } = recordSnapshot(previous, releases, "2026-10-04T10:00:00Z");
+    const { days } = recordSnapshot(previous, releases, "2026-10-04T10:00:00Z", []);
     expect(days).toHaveLength(2);
     expect(days.at(-1)?.mac).toBe(10);
   });
 
   it("stores the versions and the weekly usage next to the days, so the page draws them without asking GitHub", () => {
-    const stats = recordSnapshot(null, releases, "2026-10-04T10:00:00Z");
+    const stats = recordSnapshot(null, releases, "2026-10-04T10:00:00Z", []);
     expect(stats.versions.map((v) => v.version)).toEqual(["v1.1.0", "v1.0.0"]);
     expect(stats.usage.map((w) => w.week)).toEqual(["2026-09-28"]);
   });
 
+  it("stores the App Store days next to the GitHub ones without touching them, since the history must not change when Apple's figures arrive", () => {
+    const store = [{ date: "2026-10-03", mac: 1, ios: 5 }];
+    const stats = recordSnapshot(null, releases, "2026-10-04T10:00:00Z", store);
+    expect(stats.store).toEqual(store);
+    expect(stats.days).toEqual(recordSnapshot(null, releases, "2026-10-04T10:00:00Z", []).days);
+  });
+
   it("skips drafts, which have no publication date and nobody can download", () => {
     const withDraft = [...releases, { tag_name: "v9.0.0", published_at: null, assets: [asset("Cuts-mac.dmg", 3)] }];
-    expect(recordSnapshot(null, withDraft, "2026-10-04T10:00:00Z").days.at(-1)?.mac).toBe(10);
+    expect(recordSnapshot(null, withDraft, "2026-10-04T10:00:00Z", []).days.at(-1)?.mac).toBe(10);
   });
 });
 

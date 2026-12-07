@@ -120,14 +120,14 @@ function rebuild(releases: StatsRelease[], today: string): Day[] {
     });
 }
 
-export function recordSnapshot(previous: Stats | null, releases: StatsRelease[], now: string): Stats {
+export function recordSnapshot(previous: Stats | null, releases: StatsRelease[], now: string, store: StoreDay[]): Stats {
   const today = now.slice(0, 10);
   const totals = published(releases)
     .map(releaseTotals)
     .reduce((sum, t) => ({ mac: sum.mac + t.mac, windows: sum.windows + t.windows }), { mac: 0, windows: 0 });
   const comparable = previous?.days.every((d) => !("linux" in d));
   const history = previous && comparable ? previous.days.filter((d) => d.date < today) : rebuild(releases, today);
-  return { days: [...history, rounded(today, totals)], versions: versions(releases, 8), usage: usage(releases) };
+  return { days: [...history, rounded(today, totals)], versions: versions(releases, 8), usage: usage(releases), store };
 }
 
 const all = (t: Totals & { ios?: number }) => t.mac + t.windows + (t.ios ?? 0);
