@@ -1,5 +1,5 @@
 import type { Content, Lang } from "@/content";
-import { fetchStats, installsInLast, partialWeeks, type Stats as StatsData, totalInstalls, type Week, weeklyInstalls } from "@/stats";
+import { fetchStats, installDays, installsInLast, partialWeeks, type Stats as StatsData, totalInstalls, type Week, weeklyInstalls } from "@/stats";
 import { Page } from "./Page";
 
 const heading = "text-2xl font-semibold tracking-tight text-balance text-gray-900 dark:text-gray-50";
@@ -57,9 +57,11 @@ function WeeklyBars({
   partial?: string[];
   partialNote?: string;
 }) {
-  const fills = quiet ? ["fill-gray-400 dark:fill-gray-500", "fill-gray-300 dark:fill-gray-600"] : ["fill-gray-800 dark:fill-gray-100", "fill-gray-800/45 dark:fill-gray-100/45"];
+  const fills = quiet
+    ? ["fill-gray-400 dark:fill-gray-500", "fill-gray-300 dark:fill-gray-600"]
+    : ["fill-gray-800 dark:fill-gray-100", "fill-gray-800/45 dark:fill-gray-100/45", "fill-gray-800/20 dark:fill-gray-100/20"];
   const H = 180;
-  const max = niceMax(Math.max(...weeks.map((w) => w.mac + w.windows)));
+  const max = niceMax(Math.max(...weeks.map((w) => w.mac + w.windows + (w.ios ?? 0))));
   const band = (W - LEFT - RIGHT) / weeks.length;
   const y = (v: number) => TOP + (1 - v / max) * (H - TOP - BOTTOM);
 
@@ -78,6 +80,18 @@ function WeeklyBars({
               <rect x={LEFT + i * band + band * 0.15} y={y(w.mac + w.windows)} width={band * 0.7} height={y(w.mac) - y(w.mac + w.windows)} className={fills[1]}>
                 <title>{`${format.day(w.week)}: ${format.number(w.windows)}${note}`}</title>
               </rect>
+              {w.ios !== undefined && (
+                <rect
+                  data-testid="stats-bar-ios"
+                  x={LEFT + i * band + band * 0.15}
+                  y={y(w.mac + w.windows + w.ios)}
+                  width={band * 0.7}
+                  height={y(w.mac + w.windows) - y(w.mac + w.windows + w.ios)}
+                  className={fills[2]}
+                >
+                  <title>{`${format.day(w.week)}: ${format.number(w.ios)}${note}`}</title>
+                </rect>
+              )}
             </g>
             {(i === 0 || w.week.slice(0, 7) !== weeks[i - 1].week.slice(0, 7)) && (
               <text x={LEFT + i * band + band / 2} y={H - 6} textAnchor="middle" className={axis}>
@@ -91,7 +105,7 @@ function WeeklyBars({
   );
 }
 
-function Legend({ c, quiet = false, partial = false }: { c: Content; quiet?: boolean; partial?: boolean }) {
+function Legend({ c, quiet = false, partial = false, ios = false }: { c: Content; quiet?: boolean; partial?: boolean; ios?: boolean }) {
   const dots = quiet ? ["bg-gray-400 dark:bg-gray-500", "bg-gray-300 dark:bg-gray-600"] : ["bg-gray-800 dark:bg-gray-100", "bg-gray-800/45 dark:bg-gray-100/45"];
   return (
     <p className="flex gap-5 text-xs text-gray-500">
@@ -103,6 +117,12 @@ function Legend({ c, quiet = false, partial = false }: { c: Content; quiet?: boo
         <span className={`size-2 rounded-full ${dots[1]}`} />
         {c.stats.windows}
       </span>
+      {ios && (
+        <span data-testid="stats-legend-ios" className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full bg-gray-800/20 dark:bg-gray-100/20" />
+          {c.stats.ios}
+        </span>
+      )}
       {partial && (
         <span className="flex items-center gap-1.5">
           <span className={`size-2 rounded-full opacity-40 ${dots[0]}`} />
@@ -115,10 +135,10 @@ function Legend({ c, quiet = false, partial = false }: { c: Content; quiet?: boo
 
 export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
   const format = formatter(c.lang);
-  const days = stats.days;
+  const days = installDays(stats);
   const partial = partialWeeks(days);
   const latest = days[days.length - 1];
-  const measuredSince = days.find((d) => !d.estimated)?.date ?? latest.date;
+  const measuredSince = stats.days.find((d) => !d.estimated)?.date ?? latest.date;
   const updated = stats.versions.find((v) => v.mac + v.windows > 0);
   const updatedCount = updated ? updated.mac + updated.windows : 0;
   const usageFigure = new Intl.PluralRules(c.lang).select(updatedCount) === "one" ? c.stats.usageFigure.one : c.stats.usageFigure.other;
@@ -129,7 +149,7 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
           {c.stats.total.replace("{date}", format.day(days[0].date))}
         </p>
         <p data-testid="stats-total" className="text-6xl font-semibold tracking-tight tabular-nums text-gray-900 sm:text-7xl dark:text-gray-50">
-          {format.number(totalInstalls(stats))}
+          {format.number(totalInstalls({ ...stats, days }))}
         </p>
         <p className="text-sm text-gray-500">
           <span data-testid="stats-mac" className="tabular-nums text-gray-900 dark:text-gray-50">
@@ -143,6 +163,17 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
             {format.number(latest.windows)}
           </span>{" "}
           {c.stats.windows}
+          {latest.ios !== undefined && (
+            <>
+              <span aria-hidden className="mx-1.5 text-gray-300 dark:text-gray-700">
+                ·
+              </span>
+              <span data-testid="stats-ios" className="tabular-nums text-gray-900 dark:text-gray-50">
+                {format.number(latest.ios)}
+              </span>{" "}
+              {c.stats.ios}
+            </>
+          )}
         </p>
         <div className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <span>
@@ -163,7 +194,7 @@ export function StatsView({ c, stats }: { c: Content; stats: StatsData }) {
       <article data-testid="stats-weekly" className="flex flex-col gap-6">
         <h2 className={heading}>{c.stats.weeklyTitle}</h2>
         <WeeklyBars weeks={weeklyInstalls(days)} label={c.stats.weeklyTitle} format={format} partial={partial} partialNote={c.stats.partialWeek.toLowerCase()} />
-        <Legend c={c} partial={partial.length > 0} />
+        <Legend c={c} partial={partial.length > 0} ios={latest.ios !== undefined} />
       </article>
 
       <article data-testid="stats-usage" className="flex flex-col gap-6">

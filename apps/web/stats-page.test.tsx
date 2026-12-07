@@ -171,4 +171,49 @@ describe("stats page", () => {
       expect(html, lang).toContain(`href="${content[lang].routes.stats}"`);
     }
   });
+
+  describe("with the App Store days", () => {
+    const withStore: Stats = {
+      ...stats,
+      store: [
+        { date: "2026-10-31", mac: 2, ios: 6 },
+        { date: "2026-11-01", mac: 0, ios: 1 },
+      ],
+    };
+
+    it("adds iPhone to the headline and the Mac App Store to Mac, since they are new people too", () => {
+      const html = view(withStore);
+      expect(text(html, "stats-total")).toBe("43");
+      expect(text(html, "stats-mac")).toBe("24");
+      expect(text(html, "stats-ios")).toBe("7");
+      expect(html.indexOf('data-testid="stats-windows"')).toBeLessThan(html.indexOf('data-testid="stats-ios"'));
+      expect(html.indexOf('data-testid="stats-ios"')).toBeLessThan(html.indexOf('data-testid="stats-weekly"'));
+    });
+
+    it("draws iPhone as its own segment of the weekly installs with its legend, so the chart adds up to the headline", () => {
+      for (const lang of LANGS) {
+        const weekly = view(withStore, lang).split('data-testid="stats-weekly"')[1].split('data-testid="stats-usage"')[0];
+        expect(weekly, lang).toContain('data-testid="stats-bar-ios"');
+        expect(weekly, lang).toContain('data-testid="stats-legend-ios"');
+      }
+    });
+
+    it("keeps iPhone out of the computers using Cuts, which only GitHub updates can tell", () => {
+      const usage = view(withStore).split('data-testid="stats-usage"')[1].split('data-testid="stats-versions"')[0];
+      expect(usage).not.toContain("stats-bar-ios");
+      expect(usage).not.toContain("stats-legend-ios");
+    });
+
+    it("shows no iPhone figure for a history stored before the App Store was counted, instead of a zero nobody measured", () => {
+      const html = view(stats);
+      expect(text(html, "stats-total")).toBe("34");
+      expect(html).not.toContain("stats-ios");
+      expect(html).not.toContain("stats-bar-ios");
+      expect(html).not.toContain("stats-legend-ios");
+    });
+
+    it("still dates the measured history from GitHub's snapshots, which the App Store days do not change", () => {
+      expect(text(view(withStore), "stats-measured-since")).toBe(text(view(stats), "stats-measured-since"));
+    });
+  });
 });

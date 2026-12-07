@@ -46,4 +46,9 @@ describe("hero stats", () => {
     expect(render(stats)).toMatch(new RegExp(`data-testid="hero-stats-link" href="${content.es.routes.stats}"`));
     expect(render(stats, "en")).toMatch(new RegExp(`data-testid="hero-stats-link" href="${content.en.routes.stats}"`));
   });
+
+  it("counts the App Store installs in the total, so the pill and the stats page never disagree", () => {
+    const withStore = { ...stats, store: [{ date: "2026-11-03", mac: 1, ios: 10 }, { date: "2026-11-10", mac: 0, ios: 20 }] };
+    expect(text(render(withStore), "hero-stats-total")).toBe("1.330");
+  });
 });

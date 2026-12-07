@@ -1,11 +1,11 @@
 import type { Content } from "@/content";
-import { type Stats, totalInstalls } from "@/stats";
+import { installDays, type Stats, totalInstalls } from "@/stats";
 import { link } from "./Page";
 import { formatter } from "./Stats";
 
 export function HeroStats({ c, stats }: { c: Content; stats: Stats }) {
   const format = formatter(c.lang);
-  const total = totalInstalls(stats);
+  const total = totalInstalls({ ...stats, days: installDays(stats) });
   const label = new Intl.PluralRules(c.lang).select(total) === "one" ? c.home.downloads.one : c.home.downloads.other;
 
   return (

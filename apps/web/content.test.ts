@@ -151,3 +151,15 @@ describe("site content", () => {
     }
   })
 })
+
+describe("stats copy", () => {
+  it("says the App Store figures come from Apple and that Microsoft Store is not counted, so nobody thinks every store is in the number", () => {
+    for (const lang of LANGS) {
+      const { lede, how } = content[lang].stats;
+      expect(lede, lang).toContain("App Store");
+      expect(how.filter((line) => line.includes("Mac App Store")), lang).toHaveLength(1);
+      expect(how.filter((line) => line.includes("Microsoft Store")), lang).toHaveLength(1);
+      expect(how.find((line) => line.includes("Mac App Store")), lang).not.toContain("Microsoft");
+    }
+  });
+});
