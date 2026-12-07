@@ -260,6 +260,7 @@ describe("installDays", () => {
 
   it("leaves a history stored before the App Store was counted untouched, so the page shows no iPhone figure it does not have", () => {
     expect(installDays({ ...base, days })).toEqual(days);
+    expect(installDays({ ...base, days, store: [] })).toEqual(days);
   });
 
   it("counts iPhone in the total, the last days and the weeks, since they are the same new people", () => {

@@ -134,7 +134,7 @@ const all = (t: Totals & { ios?: number }) => t.mac + t.windows + (t.ios ?? 0);
 
 export function installDays(stats: Stats): Day[] {
   const store = stats.store;
-  if (!store) return stats.days;
+  if (!store?.length) return stats.days;
   return stats.days.map((day) => {
     const reported = store.filter((s) => s.date <= day.date);
     return {
