@@ -11,13 +11,15 @@ export type StatsRelease = {
 
 export type Totals = { mac: number; windows: number };
 
-export type Day = Totals & { date: string; estimated?: true };
+export type Day = Totals & { date: string; estimated?: true; ios?: number };
 
 export type Version = Totals & { version: string; installs: number };
 
-export type Week = Totals & { week: string };
+export type Week = Totals & { week: string; ios?: number };
 
-export type Stats = { days: Day[]; versions: Version[]; usage: Week[] };
+export type StoreDay = { date: string; mac: number; ios: number };
+
+export type Stats = { days: Day[]; versions: Version[]; usage: Week[]; store?: StoreDay[] };
 
 const DAY_MS = 86_400_000;
 
@@ -128,9 +130,23 @@ export function recordSnapshot(previous: Stats | null, releases: StatsRelease[],
   return { days: [...history, rounded(today, totals)], versions: versions(releases, 8), usage: usage(releases) };
 }
 
+const all = (t: Totals & { ios?: number }) => t.mac + t.windows + (t.ios ?? 0);
+
+export function installDays(stats: Stats): Day[] {
+  const store = stats.store;
+  if (!store) return stats.days;
+  return stats.days.map((day) => {
+    const reported = store.filter((s) => s.date <= day.date);
+    return {
+      ...day,
+      mac: day.mac + reported.reduce((sum, s) => sum + s.mac, 0),
+      ios: reported.reduce((sum, s) => sum + s.ios, 0),
+    };
+  });
+}
+
 export function totalInstalls(stats: Stats): number {
-  const latest = stats.days[stats.days.length - 1];
-  return latest.mac + latest.windows;
+  return all(stats.days[stats.days.length - 1]);
 }
 
 export function installsInLast(days: Day[], count: number): number {
@@ -138,20 +154,26 @@ export function installsInLast(days: Day[], count: number): number {
   if (!last) return 0;
   const cutoff = dateOf(Date.parse(last.date) - count * DAY_MS);
   const start = days.filter((d) => d.date <= cutoff).at(-1) ?? days[0];
-  return last.mac + last.windows - start.mac - start.windows;
+  return all(last) - all(start);
 }
 
 export function weeklyInstalls(days: Day[]): Week[] {
   if (days.length === 0) return [];
-  const endOfWeek = new Map<string, Totals>();
+  const withIos = days.some((d) => d.ios !== undefined);
+  const endOfWeek = new Map<string, Day>();
   for (const d of days) endOfWeek.set(mondayOf(d.date), d);
   const weeks: Week[] = [];
-  let before: Totals = { mac: 0, windows: 0 };
+  let before: Totals & { ios?: number } = { mac: 0, windows: 0 };
   const last = Date.parse(mondayOf(days[days.length - 1].date));
   for (let ms = Date.parse(mondayOf(days[0].date)); ms <= last; ms += 7 * DAY_MS) {
     const week = dateOf(ms);
     const total = endOfWeek.get(week) ?? before;
-    weeks.push({ week, mac: total.mac - before.mac, windows: total.windows - before.windows });
+    weeks.push({
+      week,
+      mac: total.mac - before.mac,
+      windows: total.windows - before.windows,
+      ...(withIos && { ios: (total.ios ?? 0) - (before.ios ?? 0) }),
+    });
     before = total;
   }
   return weeks;

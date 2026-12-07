@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Day,
   fetchStats,
+  installDays,
   installsInLast,
   partialWeeks,
   recordSnapshot,
   releaseTotals,
+  totalInstalls,
   type StatsRelease,
   usage,
   versions,
@@ -221,5 +223,42 @@ describe("fetchStats", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ days: [{ date: "2026-10-30", mac: 3, windows: 9, linux: 2 }], macUpdates: [] })));
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await fetchStats()).toBeNull();
+  });
+});
+
+describe("installDays", () => {
+  const base = { versions: [], usage: [] };
+  const days = [
+    { date: "2026-11-01", mac: 10, windows: 5 },
+    { date: "2026-11-02", mac: 12, windows: 5 },
+    { date: "2026-11-04", mac: 13, windows: 6 },
+  ];
+  const store = [
+    { date: "2026-11-01", mac: 1, ios: 4 },
+    { date: "2026-11-02", mac: 0, ios: 3 },
+  ];
+
+  it("adds the App Store units up to each day, the Mac App Store ones to Mac, since the page shows running totals", () => {
+    expect(installDays({ ...base, days, store })).toEqual([
+      { date: "2026-11-01", mac: 11, windows: 5, ios: 4 },
+      { date: "2026-11-02", mac: 13, windows: 5, ios: 7 },
+      { date: "2026-11-04", mac: 14, windows: 6, ios: 7 },
+    ]);
+  });
+
+  it("puts units Apple reported on a day with no snapshot into the next one, so a late or skipped day is never lost", () => {
+    const late = [...store, { date: "2026-11-03", mac: 2, ios: 1 }];
+    expect(installDays({ ...base, days, store: late }).at(-1)).toEqual({ date: "2026-11-04", mac: 16, windows: 6, ios: 8 });
+  });
+
+  it("leaves a history stored before the App Store was counted untouched, so the page shows no iPhone figure it does not have", () => {
+    expect(installDays({ ...base, days })).toEqual(days);
+  });
+
+  it("counts iPhone in the total, the last days and the weeks, since they are the same new people", () => {
+    const combined = installDays({ ...base, days, store });
+    expect(totalInstalls({ ...base, days: combined })).toBe(27);
+    expect(installsInLast(combined, 2)).toBe(2);
+    expect(weeklyInstalls(combined).at(-1)).toEqual({ week: "2026-11-02", mac: 3, windows: 1, ios: 3 });
   });
 });
